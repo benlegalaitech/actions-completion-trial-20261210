@@ -1,0 +1,26 @@
+name: Observe completion trial
+on:
+  workflow_run:
+    workflows: ['Build & Deploy']
+    types: [completed]
+    branches: [main]
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_RUN_ID: ${{ github.event.workflow_run.id }}
+      TARGET_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - name: Observe completion and retry once
+        run: |
+          echo "Completed target $TARGET_RUN_ID attempt $TARGET_ATTEMPT"
+          if [ "$TARGET_ATTEMPT" = 1 ]; then
+            gh run rerun "$TARGET_RUN_ID" -R "$GITHUB_REPOSITORY" --failed
+          else
+            echo 'Observed the repeated failure. No third retry.'
+          fi

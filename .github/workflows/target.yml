@@ -1,0 +1,13 @@
+name: Build & Deploy
+run-name: 'Release: trial'
+on:
+  workflow_dispatch:
+jobs:
+  trial-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Deliberate fixture failure
+        run: exit 1
