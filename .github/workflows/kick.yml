@@ -14,9 +14,5 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Book a check with the workflow token
-        if: github.event_name == 'push'
-        run: gh api --silent -X POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=trial-check
       - name: Start the target with the workflow token
-        if: github.event_name == 'repository_dispatch'
         run: gh workflow run target.yml -R "$GITHUB_REPOSITORY" --ref main
