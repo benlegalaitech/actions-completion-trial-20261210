@@ -1,9 +1,7 @@
 name: Observe completion trial
 on:
-  workflow_run:
-    workflows: ['Build & Deploy']
-    types: [completed]
-    branches: [main]
+  repository_dispatch:
+    types: [trial-failed]
 jobs:
   recover:
     runs-on: ubuntu-24.04
@@ -13,11 +11,17 @@ jobs:
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TARGET_RUN_ID: ${{ github.event.workflow_run.id }}
-      TARGET_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      TARGET_RUN_ID: ${{ github.event.client_payload.run_id }}
+      TARGET_ATTEMPT: ${{ github.event.client_payload.attempt }}
     steps:
       - name: Observe completion and retry once
         run: |
+          for check in $(seq 0 12); do
+            status=$(gh run view "$TARGET_RUN_ID" -R "$GITHUB_REPOSITORY" --json status --jq .status)
+            if [ "$status" = completed ]; then break; fi
+            if [ "$check" = 12 ]; then echo 'Completion was not recorded'; exit 1; fi
+            sleep 5
+          done
           echo "Completed target $TARGET_RUN_ID attempt $TARGET_ATTEMPT"
           if [ "$TARGET_ATTEMPT" = 1 ]; then
             gh run rerun "$TARGET_RUN_ID" -R "$GITHUB_REPOSITORY" --failed

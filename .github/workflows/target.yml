@@ -11,3 +11,18 @@ jobs:
     steps:
       - name: Deliberate fixture failure
         run: exit 1
+  notify:
+    needs: [trial-failure]
+    if: ${{ !cancelled() && needs.trial-failure.result != 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Dispatch recovery after the failed target
+        run: |
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/dispatches" \
+            -f event_type=trial-failed -f "client_payload[run_id]=$GITHUB_RUN_ID" \
+            -f "client_payload[attempt]=$GITHUB_RUN_ATTEMPT"
